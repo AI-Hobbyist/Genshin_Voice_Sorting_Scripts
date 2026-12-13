@@ -1,4 +1,52 @@
-# Genshin_Voice_Sorting_Scripts
+# 原神语音整理
+
+使用 `Voice_Sorting.py` 从本地原神 PCK 直接导出按语言、角色和类型整理的 FLAC 与同名 UTF-8 台本。四语索引统一位于 `Indexs`，无需指定版本或单独执行二次整理。
+
+## 运行
+
+在 Windows 上使用 Python 3.10 或更高版本。仓库 `tools` 目录已提供 vgmstream、FFmpeg 和配套 DLL。
+
+```powershell
+python -m pip install -r requirements.txt
+python .\Voice_Sorting.py --pck-dir ".\test_pck" --lang CHS EN JP KR --output ".\Data\acceptance" -j 16
+```
+
+上述命令使用本地测试包，仓库不分发游戏文件。也可以指定游戏的语音目录，只导出中文。
+
+```powershell
+python .\Voice_Sorting.py --pck-dir "D:\Game\miHoYo\Genshin Impact Game\YuanShen_Data\StreamingAssets\AudioAssets\Chinese" --lang CHS -o "D:\Genshin_Voices"
+```
+
+| 参数 | 说明 |
+|---|---|
+| `--pck-dir`、`--audio` | 必填。递归查找单语言目录或游戏资源树中的 PCK。 |
+| `--lang` | 可指定 CHS、EN、JP、KR，多选时用空格分隔。省略时按 Chinese、English(US)、Japanese、Korean 等目录名自动识别。平铺且无语言标记的目录必须指定一种语言。 |
+| `--output`、`-o` | 必填。不同版本使用独立目录。 |
+| `--jobs`、`-j` | 正整数，默认使用 CPU 逻辑核心数。实际并发受系统资源限制。 |
+
+## 命名和分类
+
+按索引的 64 位十六进制键匹配外部 WEM。`sourceFileName` 的最后一段提供原始文件名，扩展名改为 `.flac` 和 `.lab`。同一目录重名时后续文件追加双下划线与索引键。使用 `talkName`、旅行者角色标识与 `Data/Sorted.json` 的角色修正，缺少显示名时保留原始角色标识或使用 `#Unknown`。
+
+普通语音直接放在语言目录下的角色文件夹内。以下子目录在导出时创建。先识别纯符号，再应用已有的众人、多人、怪物与战斗分类，剩余条目按表中规则依次判断。
+
+| 子目录 | 规则 |
+|---|---|
+| 其它语音 - Others | 清理后没有文字和数字 |
+| 众人对话 - Together | 文件名含 together |
+| 多人对话 - Conversation | 文件名含 fetter 或台词含角色名加冒号 |
+| 带变量语音 - Placeholder | 含 `{NICKNAME}`、性别分支等动态变量 |
+| 怪物语音 - Monster | 文件名含 monster 或来自 VO_monster |
+| 战斗语音 - Battle | VO_gameplay 下文件名含独立的 battle 或 life 字段 |
+
+去掉颜色、字号、斜体等排版标签，去掉 HTML 的 rt、rp 旁注和原神的 `{RUBY#…}` 注音。保留正文和动态变量，移除变量台词开头的控制符 #，将 `{NON_BREAK_SPACE}` 转为空格。不会改写原始索引。
+
+## 进度与续跑
+
+- 每批最多 256 条，使用多进程解包和转码，FLAC 压缩等级为 12。扫描、核对、解包、转码与整理各有 tqdm 进度条。
+- 临时 WEM、WAV 在转码成功后删除。正常退出时清理输出目录中的临时工作目录。
+- 重新运行时，已有 FLAC 通过文件头与大小基本检查且台本内容相同的条目会跳过。台本仍为索引原文且只需清理标签时，仅更新台本。不会重新校验整个音频。
+- 输出目录的 `sort.log` 追加运行记录、分类统计、台本清理前后内容和错误。`*_missing.json` 列出未匹配或缺少必要字段的索引键。使用部分包测试时，大量索引没有对应音频属正常现象。
 
 # 脚本开发/维护
 
