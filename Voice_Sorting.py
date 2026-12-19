@@ -15,6 +15,7 @@ from multiprocessing import Pool
 from os import cpu_count
 from pathlib import Path
 
+import sorted_index
 from tqdm import tqdm
 
 logger = logging.getLogger(__name__)
@@ -65,9 +66,9 @@ def clean_text(text):
 BATTLE_TOKEN = re.compile(r"(?:^|_)(?:battle|life)(?:_|$)", re.IGNORECASE)
 
 
-def destination(row, routes):
+def destination(row, routes, key=None):
     path = Path(row["path"].replace("\\", "/"))
-    stem = safe_name(path.stem)
+    stem = sorted_index.routed_stem(safe_name(path.stem), key, routes)
     corrected, _, manual = (
         routes.get(stem + ".lab", "").replace("\\", "/").partition("/")
     )
@@ -281,7 +282,7 @@ def export(found, output, records, pool, lang, temp, routes):
     used = set()
     for key in progress(sorted(found), desc=f"{lang} 核对输出", unit="条"):
         row = records[key]
-        relative = destination(row, routes)
+        relative = destination(row, routes, key)
         target = output / LANG[lang] / relative
         counts[relative.parent.name if len(relative.parts) == 3 else "普通语音"] += 1
         if target in used:
@@ -344,16 +345,43 @@ def read_index(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def classify_existing(folder, lang):
+    records = read_index(ROOT / "Indexs" / f"{lang}.json")
+    by_stem = {}
+    for key in sorted(records):
+        row = records[key]
+        if row["path"]:
+            by_stem.setdefault(
+                safe_name(Path(row["path"].replace("\\", "/")).stem), row
+            )
+
+    def group_for(lab):
+        stem, separator, key = lab.stem.rpartition("__")
+        row = records.get(key) if separator else None
+        if (
+            not row
+            or not row["path"]
+            or safe_name(Path(row["path"].replace("\\", "/")).stem) != stem
+        ):
+            row = by_stem.get(lab.stem, {"path": lab.name})
+        current = dict(
+            row, name=lab.parent.name, text=lab.read_text(encoding="utf-8-sig")
+        )
+        relative = destination(current, {})
+        return relative.parts[1] if len(relative.parts) == 3 else ""
+
+    sorted_index.classify(folder, group_for)
+
+
 def main():
     parser = argparse.ArgumentParser(description="原神 PCK 语音整理，导出 FLAC 和 LAB")
     parser.add_argument(
         "--pck-dir",
         "--audio",
         type=Path,
-        required=True,
         help="PCK 文件夹或包含语言子目录的根目录",
     )
-    parser.add_argument("--output", "-o", type=Path, required=True, help="输出目录")
+    parser.add_argument("--output", "-o", type=Path, help="PCK 导出目录")
     parser.add_argument(
         "--lang",
         nargs="+",
@@ -367,13 +395,25 @@ def main():
         default=cpu_count() or 1,
         help="并行进程数，默认 CPU 逻辑核心数",
     )
+    sorted_index.add_commands(parser, LANG)
     args = parser.parse_args()
+    if args.command:
+        folder = args.root.resolve() / LANG[args.lang]
+        if not folder.is_dir():
+            parser.error(f"找不到对应的语言目录 {folder}")
+        if args.command == "index":
+            sorted_index.record(folder)
+        else:
+            classify_existing(folder, args.lang)
+        return
+    if args.pck_dir is None or args.output is None:
+        parser.error("导出语音需要 --pck-dir 和 --output")
     if args.jobs < 1:
         parser.error("-j 必须为正整数")
     folder = args.pck_dir.resolve()
     folders = inputs(parser, folder, args.lang)
     output = args.output.resolve()
-    routes = read_index(ROOT / "Data/Sorted.json")
+    routes = sorted_index.read_routes()
     for tool in ("vgmstream-cli.exe", "ffmpeg.exe"):
         if not (TOOLS / tool).is_file():
             parser.error(f"Missing {TOOLS / tool}")
@@ -401,6 +441,7 @@ def main():
                 missing += export(
                     found, output, records, pool, lang, Path(work), routes
                 )
+                sorted_index.record(output / LANG[lang], initial=True)
             except Exception:
                 logger.exception("%s 整理失败", lang)
                 raise

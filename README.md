@@ -37,6 +37,19 @@ python .\Voice_Sorting.py --pck-dir "D:\Game\miHoYo\Genshin Impact Game\YuanShen
 | `--output`、`-o` | 必填。不同版本使用独立目录。 |
 | `--jobs`、`-j` | 正整数，默认使用 CPU 逻辑核心数。实际并发受系统资源限制。 |
 
+## 已导出文件的整理
+
+首次成功导出到每个语言目录后，脚本将新台本的实际相对目录补入 `Data/Sorted.json`，保留已有修正，并在该语言目录写入 `.sorted-indexed`。续跑不会重复记录。手动将 `？？？` 下的同名音频和 LAB 一起移到正确角色目录后，执行以下命令。`--root` 与导出时的 `--output` 相同，语言目录为 `中文 - Chinese`。
+
+```powershell
+python .\Voice_Sorting.py classify --root "D:\Voices" --lang CHS
+python .\Voice_Sorting.py index --root "D:\Voices" --lang CHS
+```
+
+- `classify` 可单独执行，只对角色目录直属的 LAB 和同名 FLAC 或 WAV 分子目录。保留当前角色、已有子目录和文件内容。缺少唯一音频或目标已存在时报告并跳过。
+- `index` 可单独执行，递归扫描该语言的 LAB，把文件名和相对目录更新到整理索引，供后续导出复用。未扫描到的旧记录保留，同一文件名出现在多个目录时跳过并报告。
+- 两个子命令都只需根目录和一种语言，不读取 PCK，不转码。只改了角色且不需要分子目录时，直接运行 `index`。
+
 ## 命名和分类
 
 按索引的 64 位十六进制键匹配外部 WEM。`path` 的最后一段提供原始文件名，扩展名改为 `.flac` 和 `.lab`。同一目录重名时后续文件追加双下划线与索引键。使用 `name` 确定角色，优先应用 `Data/Sorted.json` 的人工修正。生成索引时已处理空和荧的身份，缺少角色信息时使用 `#Unknown`。
