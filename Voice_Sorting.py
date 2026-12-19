@@ -62,30 +62,18 @@ def clean_text(text):
     return MARKUP.sub("", BREAK.sub("\n", text))
 
 
-TRAVELERS = {
-    "CHS": ("空", "荧"),
-    "EN": ("Aether", "Lumine"),
-    "JP": ("空", "蛍"),
-    "KR": ("아이테르", "루미네"),
-}
 BATTLE_TOKEN = re.compile(r"(?:^|_)(?:battle|life)(?:_|$)", re.IGNORECASE)
 
 
-def destination(row, routes, lang):
-    path = Path(row["sourceFileName"].replace("\\", "/"))
+def destination(row, routes):
+    path = Path(row["path"].replace("\\", "/"))
     stem = safe_name(path.stem)
     corrected, _, manual = (
         routes.get(stem + ".lab", "").replace("\\", "/").partition("/")
     )
-    speaker = clean_text(row.get("talkName") or "").strip()
-    avatar = row.get("avatarName")
-    if speaker in {"旅行者", "Traveler", "旅人", "여행자"} and avatar in (
-        "PlayerBoy",
-        "PlayerGirl",
-    ):
-        speaker = TRAVELERS[lang][int(avatar == "PlayerGirl")]
-    speaker = safe_name(corrected or speaker or avatar or "#Unknown")
-    label = clean_text(row["voiceContent"])
+    speaker = clean_text(row["name"]).strip()
+    speaker = safe_name(corrected or speaker or "#Unknown")
+    label = clean_text(row["text"])
     name = stem.casefold()
     if not any(ch.isalnum() for ch in label):
         group = OTHERS
@@ -192,10 +180,7 @@ def plan(packs, records, lang):
             if key not in records:
                 continue
             row = records[key]
-            if (
-                not row.get("sourceFileName")
-                or not (row.get("voiceContent") or "").strip()
-            ):
+            if not row["path"] or not row["text"].strip():
                 logger.warning("%s %s 缺少路径或台本，跳过", lang, key)
                 continue
             if key in found:
@@ -296,7 +281,7 @@ def export(found, output, records, pool, lang, temp, routes):
     used = set()
     for key in progress(sorted(found), desc=f"{lang} 核对输出", unit="条"):
         row = records[key]
-        relative = destination(row, routes, lang)
+        relative = destination(row, routes)
         target = output / LANG[lang] / relative
         counts[relative.parent.name if len(relative.parts) == 3 else "普通语音"] += 1
         if target in used:
@@ -310,13 +295,13 @@ def export(found, output, records, pool, lang, temp, routes):
             with flac.open("rb") as stream:
                 if stream.read(4) == b"fLaC":
                     existing = lab.read_bytes()
-                    if existing == clean_text(row["voiceContent"]).encode("utf8"):
+                    if existing == clean_text(row["text"]).encode("utf8"):
                         continue
-                    if existing == row["voiceContent"].encode("utf8"):
-                        write_lab(key, row["voiceContent"], target, temp)
+                    if existing == row["text"].encode("utf8"):
+                        write_lab(key, row["text"], target, temp)
                         updated += 1
                         continue
-        jobs.append((key, row["voiceContent"], target))
+        jobs.append((key, row["text"], target))
     summary = (
         f"{lang} 匹配 {len(found)}，缺失 {len(missing)}，跳过 {len(found) - len(jobs) - updated}，"
         f"仅更新台本 {updated}，待转码 {len(jobs)}，{dict(counts)}"
