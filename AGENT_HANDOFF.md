@@ -23,3 +23,16 @@ PASS 四语 1015.pck 各匹配 2619 条。7.3.0 中文 180 个包匹配 5361 个
 ### 独立整理命令 — COMPLETED
 main，Voice_Sorting.py、sorted_index.py、README.md 和本记录。首次导出按语言补录新文件，手动 index 更新已有记录，classify 只在当前角色目录中移动成对文件。按阶段提交并推送至 origin/main，核验远端后继续 XLSX 迁移。
 PASS 中文实包测试副本导出 2619 对，保留 173102 条旧目录记录。实测首次写入、手动改目录、原包复用、同名冲突、语言隔离、FLAC/WAV 和缺少配对，Ruff 通过。测试目录未写入正式索引。日志见 Game_Voice_Index_Creator/Index_Creator/StarRail/3.1/refs/index-fields/commands/Genshin 下的 build.log 与 sort.log。原有未跟踪项不提交。
+
+### 原神角色归并决策
+用户指定“公子”与“达达利亚”归并为“达达利亚”。四语索引、后续生成、增量更新和整理目录采用统一名称，保留语音键、源路径、台词内容及原有子目录。
+
+### 原神 7.3 中文表头 XLSX 和达达利亚合并 — COMPLETED
+
+main，独立子命令 56d63e9 及生成器 e477c59 已推送并核验。本阶段包括 Voice_Sorting.py、sorted_index.py、index_xlsx.py、requirements.txt、README.md、四语 Indexs 和 Data/Sorted.xlsx。清除对应的 JSON，保留游戏源配置、诊断结果和旧版本备份。旧目录中的“公子”和“「公子」”通过 classify 合并到“达达利亚”，保留已有子目录，目标冲突或缺少唯一配对时不移动。
+
+PASS Windows 原生四语共 854148 条语音与 173102 条目录记录，所有键、顺序、路径和台词一致，每语种 866 个别名及 32 个历史目录归并。语音索引中达达利亚每语种新增 115 条，累计 1090 条。复用旧目录修正后每语种有 1092 条归入该目录。对照全部四语导出路径，每语种仅 313 条旧目录更名，没有其他意外变化。31 条旧记录缺路径或台本，仍保留并跳过。五个文件从 201912395 字节降到 74854765 字节，缩小 62.93%。
+
+PASS 中文实包导出 2619 对，测试副本验证首次记录、按规则分类、手动更新与复用、WAV、目录冲突、保留未扫描记录、语言隔离、别名目录合并。正式整理表未混入测试记录。新索引在本机 7.3 中文 180 包中命中 5361 个新增键，安娜丝塔夏 1238、达妮卡 987 全部命中。抽取两人和两个旧角色名各 1 条，4 条均通过 PCM 与台本比对。Ruff、工作簿格式及公式校验通过。
+
+已知未命中项为沃雅妮莎 333d3460f2509026，保留配置。MANUAL/PENDING 未做完整外语包转码或人工听审。日志位于生成仓库 Index_Creator/StarRail/3.1/refs/index-fields/xlsx/Genshin 下的 build.log、sort.log、migration.log、style.log、verified.json、routes.log 和 live-73.log。提交后推送本阶段并核验 origin/main。原有 test_pck/ 与 build.log 保持未跟踪。

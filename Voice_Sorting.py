@@ -16,6 +16,7 @@ from os import cpu_count
 from pathlib import Path
 
 import sorted_index
+from index_xlsx import read_voices
 from tqdm import tqdm
 
 logger = logging.getLogger(__name__)
@@ -73,7 +74,9 @@ def destination(row, routes, key=None):
         routes.get(stem + ".lab", "").replace("\\", "/").partition("/")
     )
     speaker = clean_text(row["name"]).strip()
-    speaker = safe_name(corrected or speaker or "#Unknown")
+    speaker = safe_name(
+        sorted_index.canonical_speaker(corrected or speaker or "#Unknown")
+    )
     label = clean_text(row["text"])
     name = stem.casefold()
     if not any(ch.isalnum() for ch in label):
@@ -342,11 +345,11 @@ def export(found, output, records, pool, lang, temp, routes):
 
 
 def read_index(path):
-    return json.loads(path.read_text(encoding="utf-8-sig"))
+    return read_voices(path)
 
 
 def classify_existing(folder, lang):
-    records = read_index(ROOT / "Indexs" / f"{lang}.json")
+    records = read_index(ROOT / "Indexs" / f"{lang}.xlsx")
     by_stem = {}
     for key in sorted(records):
         row = records[key]
@@ -436,12 +439,12 @@ def main():
     ):
         for lang, packs in folders.items():
             try:
-                records = read_index(ROOT / "Indexs" / f"{lang}.json")
+                records = read_index(ROOT / "Indexs" / f"{lang}.xlsx")
                 found = plan(packs, records, lang)
                 missing += export(
                     found, output, records, pool, lang, Path(work), routes
                 )
-                sorted_index.record(output / LANG[lang], initial=True)
+                sorted_index.record(output / LANG[lang], initial=True, routes=routes)
             except Exception:
                 logger.exception("%s 整理失败", lang)
                 raise

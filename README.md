@@ -2,9 +2,13 @@
 
 使用 `Voice_Sorting.py` 从本地原神 PCK 直接导出按语言、角色和类型整理的 FLAC 与同名 UTF-8 台本。四语索引统一位于 `Indexs`，无需指定版本或单独执行二次整理。
 
+语音和整理索引只支持 XLSX。`Indexs` 中的语音表按顺序使用“语音键、角色、语音路径、语音文本”作为表头。语音键为文本，保留前导零。`Data/Sorted.xlsx` 使用“台本文件名、相对目录”两列。请保留表头及列序。
+
+“公子”和“「公子」”统一为“达达利亚”。每语种新增 115 条，合计 1,090 条。对已有导出执行 `classify` 时，这两个旧目录下的配对文件也会移到“达达利亚”，保留已有子目录。冲突时跳过，不覆盖文件。
+
 ## 7.3 索引
 
-以 7.2 为基线，保留历史独有的语音键，同键采用 7.3 的角色、路径和台本。四语各新增 5,362 个键。安娜丝塔夏新增 674 条，累计 1,238 条。达妮卡新增 569 条，累计 987 条。详见[逐角色增量统计](https://github.com/AI-Hobbyist/Game_Voice_Index_Creator/blob/b681c8908c5ee4ee503894eda672ee89f4ab327a/Index_Creator/Genshin/7.3增量统计.md)。
+以 7.2 为基线，保留历史独有的语音键，同键采用 7.3 的角色、路径和台本。四语各新增 5,362 个键。安娜丝塔夏新增 674 条，累计 1,238 条。达妮卡新增 569 条，累计 987 条。详见[逐角色增量统计](https://github.com/AI-Hobbyist/Game_Voice_Index_Creator/blob/main/Index_Creator/Genshin/7.3增量统计.md)。
 
 | 语种 | 合并后条目 | 仅旧版保留 | 缺路径或台本 |
 |---|---:|---:|---:|
@@ -39,7 +43,7 @@ python .\Voice_Sorting.py --pck-dir "D:\Game\miHoYo\Genshin Impact Game\YuanShen
 
 ## 已导出文件的整理
 
-首次成功导出到每个语言目录后，脚本将新台本的实际相对目录补入 `Data/Sorted.json`，保留已有修正，并在该语言目录写入 `.sorted-indexed`。续跑不会重复记录。手动将 `？？？` 下的同名音频和 LAB 一起移到正确角色目录后，执行以下命令。`--root` 与导出时的 `--output` 相同，语言目录为 `中文 - Chinese`。
+首次成功导出到每个语言目录后，脚本将新台本的实际相对目录补入 `Data/Sorted.xlsx`，保留已有修正，并在该语言目录写入 `.sorted-indexed`。续跑不会重复记录。手动将 `？？？` 下的同名音频和 LAB 一起移到正确角色目录后，执行以下命令。`--root` 与导出时的 `--output` 相同，语言目录为 `中文 - Chinese`。
 
 ```powershell
 python .\Voice_Sorting.py classify --root "D:\Voices" --lang CHS
@@ -52,7 +56,7 @@ python .\Voice_Sorting.py index --root "D:\Voices" --lang CHS
 
 ## 命名和分类
 
-按索引的 64 位十六进制键匹配外部 WEM。`path` 的最后一段提供原始文件名，扩展名改为 `.flac` 和 `.lab`。同一目录重名时后续文件追加双下划线与索引键。使用 `name` 确定角色，优先应用 `Data/Sorted.json` 的人工修正。生成索引时已处理空和荧的身份，缺少角色信息时使用 `#Unknown`。
+按索引的 64 位十六进制键匹配外部 WEM。`path` 的最后一段提供原始文件名，扩展名改为 `.flac` 和 `.lab`。同一目录重名时后续文件追加双下划线与索引键。使用 `name` 确定角色，优先应用 `Data/Sorted.xlsx` 的人工修正。生成索引时已处理空和荧的身份，缺少角色信息时使用 `#Unknown`。
 
 普通语音直接放在语言目录下的角色文件夹内。以下子目录在导出时创建。先识别纯符号，再应用已有的众人、多人、怪物与战斗分类，剩余条目按表中规则依次判断。
 

@@ -1,12 +1,11 @@
 """Record manual speaker choices and classify already exported audio pairs."""
 
-import json
-import tempfile
 from pathlib import Path
 
+import index_xlsx
 from tqdm import tqdm
 
-ROUTES = Path(__file__).resolve().parent / "Data" / "Sorted.json"
+ROUTES = Path(__file__).resolve().parent / "Data" / "Sorted.xlsx"
 
 
 def add_commands(parser, languages, normalize=None):
@@ -21,30 +20,17 @@ def add_commands(parser, languages, normalize=None):
 
 
 def read_routes():
-    if not ROUTES.exists():
-        return {}
-    routes = json.loads(ROUTES.read_text(encoding="utf-8-sig"))
-    if not isinstance(routes, dict) or not all(
-        isinstance(route, str) for route in routes.values()
-    ):
-        raise ValueError(f"整理索引格式错误 {ROUTES}")
-    return routes
+    return index_xlsx.read_routes(ROUTES) if ROUTES.exists() else {}
 
 
-def write_routes(routes):
-    ROUTES.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=ROUTES.parent, delete=False) as stream:
-        staged = Path(stream.name)
-    try:
-        staged.write_text(
-            json.dumps(routes, ensure_ascii=False, indent=4), encoding="utf8"
-        )
-        staged.replace(ROUTES)
-    finally:
-        staged.unlink(missing_ok=True)
+ALIASES = {"公子", "「公子」"}
 
 
-def record(folder, *, initial=False):
+def canonical_speaker(name):
+    return "达达利亚" if name in ALIASES else name
+
+
+def record(folder, *, initial=False, routes=None):
     """Only an explicit index command can revise previously saved choices."""
     marker = folder / ".sorted-indexed"
     if initial and (marker.exists() or not folder.is_dir()):
@@ -54,7 +40,10 @@ def record(folder, *, initial=False):
     for lab in folder.glob("*/**/*.lab"):
         if not lab.is_file():
             continue
-        route = lab.parent.relative_to(folder).as_posix()
+        relative = lab.parent.relative_to(folder)
+        route = Path(
+            canonical_speaker(relative.parts[0]), *relative.parts[1:]
+        ).as_posix()
         if lab.name in found and found[lab.name] != route:
             conflicts.add(lab.name)
         found[lab.name] = route
@@ -62,7 +51,8 @@ def record(folder, *, initial=False):
         if initial:
             return
         raise ValueError(f"未找到角色目录下的 LAB 文件 {folder}")
-    routes = read_routes()
+    if routes is None:
+        routes = read_routes()
     added = updated = 0
     for name, route in sorted(found.items()):
         if name in conflicts:
@@ -76,7 +66,7 @@ def record(folder, *, initial=False):
             updated += 1
         routes[name] = route
     if added or updated:
-        write_routes(routes)
+        index_xlsx.write_routes(ROUTES, routes)
     marker.touch()
     print(
         f"{folder.name} 整理索引新增 {added}，更新 {updated}，重名跳过 {len(conflicts)}，共 {len(routes)} 条，保存到 {ROUTES}"
@@ -91,21 +81,27 @@ def routed_stem(stem, key, routes):
 
 
 def classify(folder, group_for):
-    """Move pairs within their current speaker folder. Leave existing groups alone."""
-    labs = sorted(folder.glob("*/*.lab"))
+    """Classify loose pairs and consolidate existing Tartaglia folders."""
+    labs = set(folder.glob("*/*.lab"))
+    for alias in ALIASES:
+        labs.update((folder / alias).rglob("*.lab"))
     moved = skipped = 0
-    for lab in tqdm(labs, desc="按规则分子目录", unit="条"):
-        group = group_for(lab)
-        if not group:
+    for lab in tqdm(sorted(labs), desc="按规则分子目录", unit="条"):
+        relative = lab.parent.relative_to(folder)
+        speaker = canonical_speaker(relative.parts[0])
+        if len(relative.parts) == 1:
+            dest = folder / speaker / group_for(lab)
+        else:
+            dest = folder / speaker / Path(*relative.parts[1:])
+        if dest == lab.parent:
             continue
-        dest = lab.parent / group
         audio = [lab.with_suffix(ext) for ext in (".flac", ".wav")]
         sources = [path for path in audio if path.is_file()]
         if len(sources) != 1 or any((dest / p.name).exists() for p in [lab, *audio]):
             tqdm.write(f"跳过缺少唯一音频或目标已存在的台本 {lab}")
             skipped += 1
             continue
-        dest.mkdir(exist_ok=True)
+        dest.mkdir(parents=True, exist_ok=True)
         sound = sources[0]
         target = sound.rename(dest / sound.name)
         try:
