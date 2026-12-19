@@ -2,10 +2,11 @@
 
 from pathlib import Path
 
-import index_xlsx
 from tqdm import tqdm
 
-ROUTES = Path(__file__).resolve().parent / "Data" / "Sorted.xlsx"
+from . import index_xlsx
+
+ROUTES = Path(__file__).resolve().parents[1] / "Data" / "Sorted.xlsx"
 
 
 def add_commands(parser, languages, normalize=None):

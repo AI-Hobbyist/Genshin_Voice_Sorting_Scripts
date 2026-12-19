@@ -36,3 +36,12 @@ PASS Windows 原生四语共 854148 条语音与 173102 条目录记录，所有
 PASS 中文实包导出 2619 对，测试副本验证首次记录、按规则分类、手动更新与复用、WAV、目录冲突、保留未扫描记录、语言隔离、别名目录合并。正式整理表未混入测试记录。新索引在本机 7.3 中文 180 包中命中 5361 个新增键，安娜丝塔夏 1238、达妮卡 987 全部命中。抽取两人和两个旧角色名各 1 条，4 条均通过 PCM 与台本比对。Ruff、工作簿格式及公式校验通过。
 
 已知未命中项为沃雅妮莎 333d3460f2509026，保留配置。MANUAL/PENDING 未做完整外语包转码或人工听审。日志位于生成仓库 Index_Creator/StarRail/3.1/refs/index-fields/xlsx/Genshin 下的 build.log、sort.log、migration.log、style.log、verified.json、routes.log 和 live-73.log。提交后推送本阶段并核验 origin/main。原有 test_pck/ 与 build.log 保持未跟踪。
+
+### 辅助模块移入 libs — IN_PROGRESS
+
+用户要求将依赖与可直接执行的脚本分开。移动 index_xlsx.py 和 sorted_index.py，保留现有入口及命令行参数。整理记录仍使用仓库根目录下的 Data/Sorted.xlsx。
+
+### 依赖目录调整 — COMPLETED
+
+main，Voice_Sorting.py、README.md、交接记录及 libs 包。原入口和命令行参数保留，两个辅助模块移入 libs。Data/Sorted.xlsx、Indexs 和 tools 仍在仓库根目录。无正式索引改动。
+PASS Windows 从仓库外执行，确认加载本地模块、读取完整中文索引，在隔离副本用真实 PCK 导出两对 FLAC 和 LAB，并验证首次记录、独立 classify、手动 index、保留旧目录记录和写入位置。实测旧别名归并至达达利亚。Ruff 和 git diff --check 通过。日志在生成仓库 Index_Creator/StarRail/3.1/refs/index-fields/libs/Genshin。本提交推送并核验 origin/main，无其他实施步骤。原有未跟踪项保持不变。

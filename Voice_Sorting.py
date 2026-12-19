@@ -15,9 +15,10 @@ from multiprocessing import Pool
 from os import cpu_count
 from pathlib import Path
 
-import sorted_index
-from index_xlsx import read_voices
 from tqdm import tqdm
+
+from libs import sorted_index
+from libs.index_xlsx import read_voices
 
 logger = logging.getLogger(__name__)
 progress = partial(tqdm, file=sys.stdout, dynamic_ncols=True)
