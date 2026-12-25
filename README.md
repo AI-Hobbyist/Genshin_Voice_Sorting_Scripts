@@ -45,7 +45,7 @@ python .\Voice_Sorting.py --pck-dir "D:\Game\miHoYo\Genshin Impact Game\YuanShen
 
 ## 已导出文件的整理
 
-首次成功导出到每个语言目录后，脚本将新台本的实际相对目录补入 `Data/Sorted.xlsx`，保留已有修正，并在该语言目录写入 `.sorted-indexed`。续跑不会重复记录。手动将 `？？？` 下的同名音频和 LAB 一起移到正确角色目录后，执行以下命令。`--root` 与导出时的 `--output` 相同，语言目录为 `中文 - Chinese`。
+已有的 `Data/Sorted.xlsx` 只读，自动记录和手动建表均不会追加或覆盖。文件不存在时，首次成功导出的语言可自动建表。手动整理后如需重建，请先移走并备份旧表，再用下方 index 命令从一个语言目录建表。新表仅包含本次扫描结果。`--root` 与导出时的 `--output` 相同，语言目录为 `中文 - Chinese`。
 
 ```powershell
 python .\Voice_Sorting.py classify --root "D:\Voices" --lang CHS
@@ -53,8 +53,8 @@ python .\Voice_Sorting.py index --root "D:\Voices" --lang CHS
 ```
 
 - `classify` 可单独执行，只对角色目录直属的 LAB 和同名 FLAC 或 WAV 分子目录。保留当前角色、已有子目录和文件内容。音频缺失、同时存在两种音频或目标已存在时静默跳过。结束时汇总已完成的配对数和已跳过的台本数，无需移动的普通台词不计入这两项。
-- `index` 可单独执行，递归扫描该语言的 LAB，把文件名和相对目录更新到整理索引，供后续导出复用。未扫描到的旧记录保留，同一文件名出现在多个目录时跳过并报告。
-- 两个子命令都只需根目录和一种语言，不读取 PCK，不转码。只改了角色且不需要分子目录时，直接运行 `index`。
+- index 仅在整理索引不存在时扫描指定语言的 LAB。同名台本位于多个目录时跳过并报告。
+- 两个子命令都只需根目录和一种语言，不读取 PCK，不转码。
 
 ## 命名和分类
 

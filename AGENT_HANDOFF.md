@@ -51,3 +51,7 @@ PASS Windows 从仓库外执行，确认加载本地模块、读取完整中文�
 按用户要求，classify 跳过时不再逐条显示路径，结束时汇总已完成的音频和台本对数、已跳过的台本数。保留分类规则和进度条，index 及导出不变。
 main，libs/sorted_index.py、README.md 及本记录随本次提交推送，随后核对 origin/main。未改正式索引或音频。原有未跟踪项保留。
 PASS Windows 原生 CLI 隔离对照、Ruff 和 git diff --check。缺音频、双音频、目标重名均无逐条输出，进度保留，文件内容和目录正确。空目录、无需移动和仅跳过也已核验。达达利亚别名目录合并仍生效。日志见生成仓库 Index_Creator/Genshin/refs/classify-20261225/Genshin/build.log。无剩余开发步骤。
+
+### Sorted.xlsx 只读保护 — COMPLETED
+
+main 分支，README.md、libs/sorted_index.py、libs/index_xlsx.py 和本记录随本次提交推送。已有表禁止自动和手动写入，缺表才创建，建表目录需支持硬链接。PASS Windows 隔离 CLI 建表、手动及跨语言自动保护、重复发布拒绝、内容及修改时间核对、Ruff。日志在生成仓库 Index_Creator/Genshin/build.log。保留原有本地改动和未跟踪项，未操作正式数据。无剩余开发步骤。

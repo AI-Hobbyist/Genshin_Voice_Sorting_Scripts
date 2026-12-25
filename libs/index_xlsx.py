@@ -97,7 +97,11 @@ def _write(path, header, rows):
         staged = Path(tmp.name)
     try:
         book.save(staged)
-        staged.replace(path)
+        if header == ROUTE_HEADER:
+            # Publish atomically without replacing another language's workbook.
+            path.hardlink_to(staged)
+        else:
+            staged.replace(path)
     finally:
         staged.unlink(missing_ok=True)
 
