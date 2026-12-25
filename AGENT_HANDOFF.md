@@ -59,3 +59,7 @@ main 分支，README.md、libs/sorted_index.py、libs/index_xlsx.py 和本记录
 ### 手动补录问号角色 — COMPLETED
 
 main 分支，README.md、libs/sorted_index.py、libs/index_xlsx.py 和本记录随本次提交推送。index 只用明确目录替换纯问号角色，自动记录保持只读。PASS Windows 隔离 CLI 补录两项、已知角色保护、冲突跳过、不追加、自动保护、Ruff 和 diff 检查。日志见生成仓库 Index_Creator/Genshin/build.log。保留原有工作区改动，正式数据未变，无剩余开发步骤。
+
+### 分语言整理索引 — COMPLETED
+
+main 分支，Voice_Sorting.py、libs/sorted_index.py、README.md、Data/Sorted/ 四语表及本记录随本次提交推送。原共享表每份 173102 条，四份与旧表逐字节一致。手动 index 按语言新增和替换，自动首次只补缺项，续跑尊重标记。PASS Windows 隔离 CLI、跨语言保护、首次记录函数、冲突及缺项保留、Ruff、diff 检查。日志见生成仓库 Index_Creator/Genshin/build.log。未重跑完整 PCK 转码。保留原有工作区改动，无剩余开发步骤。

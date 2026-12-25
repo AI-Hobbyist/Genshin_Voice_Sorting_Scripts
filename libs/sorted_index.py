@@ -6,22 +6,25 @@ from tqdm import tqdm
 
 from . import index_xlsx
 
-ROUTES = Path(__file__).resolve().parents[1] / "Data" / "Sorted.xlsx"
+
+def route_path(lang):
+    return Path(__file__).resolve().parents[1] / "Data" / "Sorted" / f"{lang}.xlsx"
 
 
 def add_commands(parser, languages, normalize=None):
     commands = parser.add_subparsers(dest="command")
     for name, help_text in (
         ("classify", "按规则将角色目录中的音频与台本分到子目录"),
-        ("index", "创建整理索引或补全已有索引中角色名全为问号的目录"),
+        ("index", "新增或更新当前语言的角色和子目录"),
     ):
         command = commands.add_parser(name, help=help_text, description=help_text)
         command.add_argument("--root", type=Path, required=True, help="导出根目录")
         command.add_argument("--lang", type=normalize, choices=languages, required=True)
 
 
-def read_routes():
-    return index_xlsx.read_routes(ROUTES) if ROUTES.exists() else {}
+def read_routes(lang):
+    path = route_path(lang)
+    return index_xlsx.read_routes(path) if path.exists() else {}
 
 
 ALIASES = {"公子", "「公子」"}
@@ -31,16 +34,9 @@ def canonical_speaker(name):
     return "达达利亚" if name in ALIASES else name
 
 
-def _unknown_speaker(route):
-    speaker = route.replace("\\", "/").split("/", 1)[0].strip()
-    return bool(speaker) and not speaker.strip("?？")
-
-
-def record(folder, *, initial=False, routes=None):
-    """Only manual indexing may resolve unknown speakers in an existing workbook."""
-    existing = ROUTES.exists()
-    if existing and initial:
-        return
+def record(folder, lang, *, initial=False):
+    """Seed missing entries on first export and merge manual edits by language."""
+    path = route_path(lang)
     marker = folder / ".sorted-indexed"
     if initial and (marker.exists() or not folder.is_dir()):
         return
@@ -60,40 +56,27 @@ def record(folder, *, initial=False, routes=None):
         if initial:
             return
         raise ValueError(f"未找到角色目录下的 LAB 文件 {folder}")
-    expected_mtime = None
-    updated = 0
-    if existing:
-        expected_mtime = ROUTES.stat().st_mtime_ns
-        routes = read_routes()
-    elif routes is None:
-        routes = {}
+    expected_mtime = path.stat().st_mtime_ns if path.exists() else None
+    routes = read_routes(lang)
+    added = updated = 0
     for name, route in sorted(found.items()):
         if name in conflicts:
             print(f"跳过目录冲突的同名台本 {name}")
             continue
-        if existing:
-            if not _unknown_speaker(routes.get(name, "")) or _unknown_speaker(route):
-                continue
+        if name not in routes:
+            added += 1
+        elif initial or routes[name] == route:
+            continue
+        else:
             updated += 1
         routes[name] = route
-    if existing and not updated:
-        print(f"{folder.name} 无需补录，重名跳过 {len(conflicts)}，整理索引未修改")
-        return
-    if not routes:
-        return
-    try:
-        index_xlsx.write_routes(ROUTES, routes, expected_mtime=expected_mtime)
-    except FileExistsError:
-        if not ROUTES.exists():
-            raise
-        print(f"整理索引已存在，跳过写入 {ROUTES}")
-        return
-    if existing:
-        print(f"{folder.name} 已补录 {updated} 条，重名跳过 {len(conflicts)}")
-        return
-    marker.touch()
+    if added or updated:
+        index_xlsx.write_routes(path, routes, expected_mtime=expected_mtime)
+    if routes:
+        marker.touch()
     print(
-        f"{folder.name} 整理索引已创建，重名跳过 {len(conflicts)}，共 {len(routes)} 条，保存到 {ROUTES}"
+        f"{folder.name} 整理索引新增 {added}，更新 {updated}，"
+        f"重名跳过 {len(conflicts)}，共 {len(routes)} 条，{path}"
     )
 
 
