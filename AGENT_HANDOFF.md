@@ -55,3 +55,7 @@ PASS Windows 原生 CLI 隔离对照、Ruff 和 git diff --check。缺音频、�
 ### Sorted.xlsx 只读保护 — COMPLETED
 
 main 分支，README.md、libs/sorted_index.py、libs/index_xlsx.py 和本记录随本次提交推送。已有表禁止自动和手动写入，缺表才创建，建表目录需支持硬链接。PASS Windows 隔离 CLI 建表、手动及跨语言自动保护、重复发布拒绝、内容及修改时间核对、Ruff。日志在生成仓库 Index_Creator/Genshin/build.log。保留原有本地改动和未跟踪项，未操作正式数据。无剩余开发步骤。
+
+### 手动补录问号角色 — COMPLETED
+
+main 分支，README.md、libs/sorted_index.py、libs/index_xlsx.py 和本记录随本次提交推送。index 只用明确目录替换纯问号角色，自动记录保持只读。PASS Windows 隔离 CLI 补录两项、已知角色保护、冲突跳过、不追加、自动保护、Ruff 和 diff 检查。日志见生成仓库 Index_Creator/Genshin/build.log。保留原有工作区改动，正式数据未变，无剩余开发步骤。

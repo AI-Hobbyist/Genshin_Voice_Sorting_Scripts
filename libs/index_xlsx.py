@@ -57,7 +57,7 @@ def read_routes(path):
     return dict(_read(path, ROUTE_HEADER))
 
 
-def _write(path, header, rows):
+def _write(path, header, rows, *, expected_mtime=None):
     path = Path(path)
     if path.suffix.lower() != ".xlsx":
         raise ValueError(f"索引文件必须为 XLSX {path}")
@@ -97,7 +97,11 @@ def _write(path, header, rows):
         staged = Path(tmp.name)
     try:
         book.save(staged)
-        if header == ROUTE_HEADER:
+        if expected_mtime is not None:
+            if path.stat().st_mtime_ns != expected_mtime:
+                raise ValueError(f"整理索引已被修改，请重新执行 index {path}")
+            staged.replace(path)
+        elif header == ROUTE_HEADER:
             # Publish atomically without replacing another language's workbook.
             path.hardlink_to(staged)
         else:
@@ -112,5 +116,5 @@ def write_voices(path, records, *, battle=False):
     _write(path, BATTLE_HEADER if battle else VOICE_HEADER, rows)
 
 
-def write_routes(path, routes):
-    _write(path, ROUTE_HEADER, routes.items())
+def write_routes(path, routes, *, expected_mtime=None):
+    _write(path, ROUTE_HEADER, routes.items(), expected_mtime=expected_mtime)
