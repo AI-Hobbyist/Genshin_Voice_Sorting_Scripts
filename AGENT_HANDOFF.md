@@ -45,3 +45,9 @@ PASS 中文实包导出 2619 对，测试副本验证首次记录、按规则分
 
 main，Voice_Sorting.py、README.md、交接记录及 libs 包。原入口和命令行参数保留，两个辅助模块移入 libs。Data/Sorted.xlsx、Indexs 和 tools 仍在仓库根目录。无正式索引改动。
 PASS Windows 从仓库外执行，确认加载本地模块、读取完整中文索引，在隔离副本用真实 PCK 导出两对 FLAC 和 LAB，并验证首次记录、独立 classify、手动 index、保留旧目录记录和写入位置。实测旧别名归并至达达利亚。Ruff 和 git diff --check 通过。日志在生成仓库 Index_Creator/StarRail/3.1/refs/index-fields/libs/Genshin。本提交推送并核验 origin/main，无其他实施步骤。原有未跟踪项保持不变。
+
+### classify 静默跳过 — COMPLETED
+
+按用户要求，classify 跳过时不再逐条显示路径，结束时汇总已完成的音频和台本对数、已跳过的台本数。保留分类规则和进度条，index 及导出不变。
+main，libs/sorted_index.py、README.md 及本记录随本次提交推送，随后核对 origin/main。未改正式索引或音频。原有未跟踪项保留。
+PASS Windows 原生 CLI 隔离对照、Ruff 和 git diff --check。缺音频、双音频、目标重名均无逐条输出，进度保留，文件内容和目录正确。空目录、无需移动和仅跳过也已核验。达达利亚别名目录合并仍生效。日志见生成仓库 Index_Creator/Genshin/refs/classify-20261225/Genshin/build.log。无剩余开发步骤。

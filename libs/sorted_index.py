@@ -99,7 +99,6 @@ def classify(folder, group_for):
         audio = [lab.with_suffix(ext) for ext in (".flac", ".wav")]
         sources = [path for path in audio if path.is_file()]
         if len(sources) != 1 or any((dest / p.name).exists() for p in [lab, *audio]):
-            tqdm.write(f"跳过缺少唯一音频或目标已存在的台本 {lab}")
             skipped += 1
             continue
         dest.mkdir(parents=True, exist_ok=True)
@@ -111,4 +110,4 @@ def classify(folder, group_for):
             target.rename(sound)
             raise
         moved += 1
-    print(f"{folder.name} 扫描 {len(labs)}，移动 {moved} 对，异常跳过 {skipped} 对")
+    print(f"{folder.name} 已完成 {moved} 对，已跳过 {skipped} 条")
